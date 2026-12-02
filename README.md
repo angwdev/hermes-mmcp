@@ -63,7 +63,7 @@ The [wiki](https://github.com/angwdev/hermes-mmcp/wiki) has the details.
 | `MMCP_TOKEN` | | Bearer token. Or leave it empty and run `hermes mmcp connect`, which stores it in `data/.env`. |
 | `MMCP_SERVER_NAME` | `mmcp` | Name of the `mcp_servers` entry (tool prefix `mcp__<name>__`). |
 | `MMCP_TOOL_TIMEOUT` | Hermes default (300) | Seconds per MMCP tool call. Applied only when `MMCP_URL` is set. |
-| `HERMES_API_TOOLSETS` | unchanged | `platform_toolsets.api_server`. `mmcp,mmcp_kit` = MMCP only; `default` removes the override. |
+| `HERMES_API_TOOLSETS` | unchanged | `platform_toolsets.api_server`. `mmcp,mmcp_kit,skills` = MMCP's tools, the link tools and skills only; `default` removes the override. |
 | `HERMES_MMCP_PLUGIN` | `true` | Enable the plugin at boot. A `plugins.disabled` entry still wins. |
 | `MMCP_WATCHDOG` | `true` | Run the reconnect watchdog in the gateway. |
 | `MMCP_WATCHDOG_INTERVAL` | `10` | Seconds between checks (2 to 300). |
@@ -78,7 +78,7 @@ Everything else is plain Hermes configuration.
 The watchdog probes MMCP with a bare TCP connect that carries no token, so it can never count as a
 failed login in MMCP's lockout, and it never retries a token MMCP rejected. `/agent` text is written by
 players: give Hermes an MMCP role no higher than you want players to reach through it, and set
-`HERMES_API_TOOLSETS=mmcp,mmcp_kit` so a crafted message cannot reach Hermes's terminal, files or keys.
+`HERMES_API_TOOLSETS=mmcp,mmcp_kit,skills` so a crafted message cannot reach Hermes's terminal, files or keys.
 
 ## Building
 

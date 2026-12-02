@@ -17,7 +17,8 @@ link, instead of telling the player the server is unreachable.
 | `mmcp_status` | none | Hermes's status for MMCP (connected, failed, ...), tool count, URL, last error, `needs_auth`, watchdog state. |
 | `mmcp_reconnect` | `reason` (optional, for the log) | Reconnects and returns the new status. Refuses when MMCP rejected the token, since only an operator can fix that. |
 
-If you restrict API toolsets, keep `mmcp_kit`: `HERMES_API_TOOLSETS=mmcp,mmcp_kit`.
+If you restrict API toolsets, keep `mmcp_kit` and `skills`: `HERMES_API_TOOLSETS=mmcp,mmcp_kit,skills`.
+Without `skills` the agent has no `skill_view` and cannot open the two skills below.
 
 ## Skills
 

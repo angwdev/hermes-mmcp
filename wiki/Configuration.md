@@ -21,7 +21,7 @@ An entry you disabled in config.yaml stays disabled.
 | Variable | Default | Effect |
 |---|---|---|
 | `HERMES_MMCP_PLUGIN` | `true` | Adds `mmcp` to `plugins.enabled` unless it is in `plugins.disabled`. `false` only stops the boot step from enabling it; use `hermes plugins disable mmcp` to turn it off. |
-| `HERMES_API_TOOLSETS` | unset | Comma list for `platform_toolsets.api_server`. `mmcp,mmcp_kit` = only MMCP's tools and the link tools for API requests. `default` removes the override. Unset or empty: not touched. |
+| `HERMES_API_TOOLSETS` | unset | Comma list for `platform_toolsets.api_server`. `mmcp,mmcp_kit,skills` = only MMCP's tools, the link tools and skills for API requests. `default` removes the override. Unset or empty: not touched. |
 
 ## Watchdog
 

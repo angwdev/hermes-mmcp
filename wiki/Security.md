@@ -18,7 +18,7 @@ every Hermes toolset, including the terminal, files, web and browser, so a craft
 make the model read Hermes's own keys and tokens. Limit API requests to MMCP:
 
 ```
-HERMES_API_TOOLSETS=mmcp,mmcp_kit
+HERMES_API_TOOLSETS=mmcp,mmcp_kit,skills
 ```
 
 This affects only the API server. Hermes's CLI and chat platforms keep their toolsets.

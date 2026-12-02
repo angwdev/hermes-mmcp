@@ -11,7 +11,7 @@ Environment:
   MMCP_SERVER_NAME       Name of the mcp_servers entry (default mmcp).
   MMCP_TOOL_TIMEOUT      Seconds per MMCP tool call (mcp_servers.<name>.timeout); unset = Hermes default.
   HERMES_MMCP_PLUGIN     true (default) = enable the mmcp plugin unless it is in plugins.disabled.
-  HERMES_API_TOOLSETS    Comma list for platform_toolsets.api_server, e.g. "mmcp,mmcp_kit".
+  HERMES_API_TOOLSETS    Comma list for platform_toolsets.api_server, e.g. "mmcp,mmcp_kit,skills".
                          Unset = leave as is. "default" = remove the override (Hermes default set).
 """
 

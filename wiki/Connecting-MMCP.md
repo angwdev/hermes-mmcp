@@ -58,7 +58,7 @@ By default an API request may use every Hermes toolset, including the terminal, 
 `docker compose up -d`:
 
 ```
-HERMES_API_TOOLSETS=mmcp,mmcp_kit
+HERMES_API_TOOLSETS=mmcp,mmcp_kit,skills
 ```
 
 See [Security](Security).
