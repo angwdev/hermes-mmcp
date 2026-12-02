@@ -1,0 +1,11 @@
+name: mmcp
+version: 0.1.0
+kind: standalone
+description: "MMCP integration: keeps the MMCP MCP connection alive across Minecraft server restarts, adds mmcp_status/mmcp_reconnect tools, MMCP skills and the `hermes mmcp` command."
+author: angwdev
+license: MIT
+homepage: https://github.com/angwdev/hermes-mmcp
+provides_tools:
+  - mmcp_status
+  - mmcp_reconnect
+provides_hooks: []

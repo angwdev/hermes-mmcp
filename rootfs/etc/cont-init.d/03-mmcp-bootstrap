@@ -1,0 +1,12 @@
+#!/command/with-contenv sh
+# shellcheck shell=sh
+# hermes-mmcp: write the MMCP_* environment into config.yaml (see /opt/hermes-mmcp/bootstrap.py).
+# Runs after 01-hermes-setup (seeds $HERMES_HOME) and 02-reconcile-profiles; never fails the boot.
+PY=/opt/hermes/.venv/bin/python
+cd /opt/hermes || exit 0
+if [ "$(id -u)" = 0 ]; then
+    s6-setuidgid hermes "$PY" /opt/hermes-mmcp/bootstrap.py || echo "[hermes-mmcp] bootstrap failed (ignored)"
+else
+    "$PY" /opt/hermes-mmcp/bootstrap.py || echo "[hermes-mmcp] bootstrap failed (ignored)"
+fi
+exit 0

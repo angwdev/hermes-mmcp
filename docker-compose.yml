@@ -1,0 +1,38 @@
+# hermes-mmcp: Hermes Agent as the LLM for MMCP's in-game /agent, with MMCP's tools built in.
+#
+#   cp .env.example .env      # fill in MMCP_URL (and MMCP_TOKEN, or use `hermes mmcp connect`)
+#   docker compose up -d
+#   docker exec -it hermes hermes setup          # once: pick a model provider and log in
+#   docker exec -it hermes hermes mmcp status --auth
+#
+# Data (config.yaml, .env with keys and tokens, sessions, memories, skills) lives in ./data.
+services:
+  hermes:
+    image: ghcr.io/angwdev/hermes-mmcp:latest
+    container_name: hermes
+    restart: unless-stopped
+    env_file: .env
+    environment:
+      TZ: ${TZ:-UTC}
+      # Run as your host user so it owns ./data (find yours with `id -u` / `id -g`).
+      PUID: ${PUID:-1000}
+      PGID: ${PGID:-1000}
+    ports:
+      - "127.0.0.1:8642:8642"   # OpenAI-compatible API (MMCP llm.base-url http://hermes:8642/v1 on the shared network)
+    volumes:
+      - ./data:/opt/data
+    networks:
+      - minecraft
+    deploy:
+      resources:
+        limits:
+          memory: 4G
+          cpus: "2.0"
+
+networks:
+  minecraft:
+    # The network your Minecraft server container is on, so Hermes and MMCP can reach each other
+    # by name. Pterodactyl's default is "pterodactyl_nw". For a server outside Docker, drop this
+    # and use the host's address in MMCP_URL.
+    name: ${MINECRAFT_NETWORK:-pterodactyl_nw}
+    external: true
