@@ -1,36 +1,26 @@
 # hermes-mmcp
 
-**hermes-mmcp** is a Docker image of [Hermes Agent](https://github.com/NousResearch/hermes-agent) with
-[MMCP](https://github.com/angwdev/mmcp) integration built in. It is meant to be the LLM behind MMCP's
-in-game `/agent`: MMCP sends each player request to Hermes's OpenAI-compatible API, and Hermes acts in
-the world through MMCP's MCP tools.
+hermes-mmcp is a Docker image for running [Hermes Agent](https://github.com/NousResearch/hermes-agent)
+as the brain of MMCP's in-game `/agent`. MMCP sends each player request to Hermes's OpenAI-compatible
+API, and Hermes acts in the world through MMCP's MCP tools.
 
 ```
-player ──/agent──▶ MMCP (Paper plugin) ──HTTP /v1/chat/completions──▶ hermes-mmcp
-                     ▲                                                   │
-                     └──────────── MCP over HTTP (bearer token) ◀────────┘
+player --/agent--> MMCP (Paper plugin) --HTTP /v1/chat/completions--> hermes-mmcp
+                     ^                                                    |
+                     +------------- MCP over HTTP (bearer token) <--------+
 ```
 
-## What the image adds to stock Hermes
+Stock Hermes can do this too, but you wire the MCP connection by hand, and after each Minecraft restart
+the connection stays parked for 5 minutes or more unless you restart Hermes. This image sets the
+connection up from two environment variables and reconnects by itself ([Watchdog](Watchdog)). It also
+adds a [CLI](CLI) for checking the link, [tools and skills](Tools-and-Skills) for the agent, and a way to
+keep `/agent` away from Hermes's terminal and files ([Security](Security)).
 
-| Feature | Page |
-|---|---|
-| Reconnect watchdog: the MMCP link comes back by itself after a Minecraft restart | [Watchdog](Watchdog) |
-| `MMCP_URL` / `MMCP_TOKEN` environment wiring at every boot | [Configuration](Configuration) |
-| `hermes mmcp status / test / connect / reconnect` | [CLI](CLI) |
-| `mmcp_status`, `mmcp_reconnect` tools and two MMCP skills | [Tools and Skills](Tools-and-Skills) |
-| Optional restriction of `/agent` requests to MMCP tools | [Security](Security) |
+To get started, follow [Installation](Installation) and then [Connecting MMCP](Connecting-MMCP).
+[Troubleshooting](Troubleshooting) lists the usual problems and [Configuration](Configuration) every
+setting. On a Pterodactyl host, read [Pterodactyl](Pterodactyl) before you fill in `MMCP_URL`.
+[Upgrading](Upgrading) and [Development](Development) cover the rest.
 
-## Start here
-
-1. [Installation](Installation): compose file, first boot, model login.
-2. [Connecting MMCP](Connecting-MMCP): token, MMCP's `llm:` section, first `/agent` test.
-3. [Troubleshooting](Troubleshooting) when something does not connect.
-
-Other pages: [Pterodactyl](Pterodactyl), [Upgrading](Upgrading), [Development](Development).
-
-## Related wikis
-
-- [MMCP wiki](https://github.com/angwdev/mmcp/wiki): the Paper plugin, its tools, roles and `/agent`.
-- [MMCP modules wiki](https://github.com/angwdev/mmcp-modules/wiki): WorldEdit, WorldGuard, Citizens and
-  20 more plugin integrations.
+Related: the [MMCP wiki](https://github.com/angwdev/mmcp/wiki) (the Paper plugin, its tools, roles and
+`/agent`) and the [MMCP modules wiki](https://github.com/angwdev/mmcp-modules/wiki) (WorldEdit,
+WorldGuard, Citizens and 20 more plugin integrations).

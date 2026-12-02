@@ -1,7 +1,7 @@
 """End-to-end check through Hermes's API server, the way MMCP calls it.
 
 Run inside the container (reads API_SERVER_KEY from Hermes's own .env; never prints it):
-  docker exec -u hermes hermes /opt/hermes/.venv/bin/python - < scripts/api-test.py
+  docker exec -i -u hermes hermes /opt/hermes/.venv/bin/python - < scripts/api-test.py
 
 Asks the agent to call MMCP's read-only server_status tool and the plugin's mmcp_status tool, and
 prints the reply. Costs one model call.

@@ -1,55 +1,58 @@
 # Watchdog
 
-## The problem
+## Why it exists
 
-Hermes keeps one MCP connection to MMCP. When the Minecraft server restarts, the connection dies.
-Stock Hermes retries five times within seconds (MMCP is still down), then **parks** the server: its
-tools disappear and it re-probes after 5 minutes, doubling up to an hour. Until then every `/agent`
-request runs without MMCP tools. A second trap: MMCP opens its port before every module has registered
-its tools, so a reconnect that lands too early sees a short tool list.
+When the Minecraft server restarts, Hermes's MCP connection to MMCP dies. Stock Hermes retries while
+MMCP is still down, then parks the server: MMCP's tools disappear from the agent, and Hermes probes
+again only after 5 minutes, doubling the wait up to an hour if probes keep failing. A reconnect can also
+come too early, because MMCP opens its port before every module has registered its tools.
 
-## What the watchdog does
+In a test on our dev server (Paper 26.3, 23 modules), stock Hermes parked the link 19 seconds into the
+restart and would have tried again only after 300 seconds. With the watchdog, the outage was seen after
+14 seconds, MMCP's port came back after 55, the reconnect followed 20 seconds later (the grace period),
+and all 137 tools were loaded 86 seconds after the restart began.
 
-It runs as a thread inside the gateway process (`hermes gateway run`), every `MMCP_WATCHDOG_INTERVAL`
-seconds (10):
+## How it works
 
-1. **Probe** MMCP's host and port. The probe connects and sends nothing, then waits 0.6 s: a live
-   server keeps the idle connection open; Docker's port proxy closes it at once when the container
-   behind it is down. No HTTP request means no token is needed, so the probe can never count toward
-   MMCP's failed-login lockout.
-2. **Outage seen, then back for `MMCP_RECONNECT_GRACE` seconds (20)**: force a reconnect, even when
-   Hermes still believes it is connected (its session belonged to the old server process).
-3. **Port up but Hermes says failed/parked**: reconnect, backing off (10 s, 20 s, 40 s, ... max 5 min),
-   at most `MMCP_RECONNECT_MAX_ATTEMPTS` (6) times in a row.
-4. **After each successful reconnect**, it looks again once the grace period has passed. If fewer
-   tools are loaded than the most it has seen, it reconnects again (twice at most; after that the new
-   count is accepted, e.g. a module was removed).
-5. **Never retries** when the failure is a rejected token (401/403, Hermes `needs_auth`), a lockout
-   (429), or a configuration error (an unset `${MMCP_TOKEN}`, a URL that is not MCP). It shows
-   `blocked` in `hermes mmcp status` until you fix it with `hermes mmcp connect`.
+The watchdog is a thread in the gateway process (`hermes gateway run`). After the gateway's own MCP
+setup (three intervals, 30 seconds at most) it checks every `MMCP_WATCHDOG_INTERVAL` seconds (10).
 
-Measured on a test server (Paper 26.3, 23 modules): stock Hermes parked the link 19 s into the restart
-and would have re-probed only after 5 minutes. With the watchdog: outage seen after 14 s, MMCP's port
-back after 55 s, reconnect 20 s later (the grace period), all 137 tools loaded 86 s after the restart
-began.
+Each check opens a TCP connection to MMCP's port, sends nothing, and waits 0.6 seconds. A live server
+keeps the connection open; Docker's port proxy closes it at once when the container behind it is down.
+No request means no token, so the probe never counts toward MMCP's lockout.
+
+Then:
+
+- If the port was down and has been up again for `MMCP_RECONNECT_GRACE` seconds (20), it forces a
+  reconnect, even if Hermes still thinks it is connected to the old server process. If that fails, it
+  tries again after another grace period.
+- If the port is up but Hermes reports the server failed or missing, it reconnects with a backoff that
+  starts at the check interval and doubles, up to 5 minutes. After `MMCP_RECONNECT_MAX_ATTEMPTS` (6)
+  failures in a row it waits for the next outage or a `hermes mmcp reconnect`.
+- After a successful reconnect it looks again once the grace period (at least 15 seconds) has passed.
+  If fewer tools are loaded than the most it has seen, it reconnects again, at most twice, then accepts
+  the new count (a module may have been removed).
+
+It does not retry what a reconnect cannot fix: a rejected token (401, 403, Hermes's `needs_auth`), a
+lockout (429), or a config error such as an unset `${MMCP_TOKEN}` or a URL that is not MCP.
+`hermes mmcp status` then shows a `blocked` line until you fix it, usually with `hermes mmcp connect`.
 
 ## State and manual control
 
-The watchdog writes `data/mmcp/watchdog.json` after every check; `hermes mmcp status` reads it.
+After every check the watchdog writes `data/mmcp/watchdog.json`, which `hermes mmcp status` reads.
 
-`hermes mmcp reconnect` drops `data/mmcp/reconnect.request`; at the next check the watchdog re-reads
-`mcp_servers.mmcp` (new URL or token), reconnects and reports the result. The agent's `mmcp_reconnect`
-tool does the same from inside a conversation.
+`hermes mmcp reconnect` (and `connect`, after saving a token) leaves `data/mmcp/reconnect.request`. At
+the next check the watchdog re-reads `mcp_servers.mmcp` and reconnects, even if it was blocked. If
+MMCP's port is down at that moment, the request is dropped and the outage handling above takes over.
+The agent's `mmcp_reconnect` tool reconnects directly, without re-reading the config.
 
 ## Turning it off
 
-`MMCP_WATCHDOG=false`. Hermes then behaves as stock: after a Minecraft restart run
-`docker compose restart hermes` or wait for its self-probe.
+`MMCP_WATCHDOG=false` gives you stock behaviour: after a Minecraft restart, run
+`docker compose restart hermes` or wait for Hermes's own probe.
 
 ## How it hooks into Hermes
 
-Hermes has no plugin API for reviving a parked MCP server, so the watchdog calls the same internal
-functions Hermes's own reload uses (`tools.mcp.loop._signal_reconnect_and_wait`,
-`tools.mcp.discovery.reconcile_mcp_servers_with_config`). Every call is guarded: on a Hermes build
-where a name moved, the watchdog reports `unsupported` instead of failing. The image pins the Hermes
-version it was tested with; see [Upgrading](Upgrading).
+Hermes has no plugin API for reviving a parked MCP server, so `plugin/mmcp/bridge.py` calls the same
+internal functions as Hermes's own reload. If a newer Hermes moves them, the watchdog reports
+`unsupported` instead of crashing. That is why the image pins Hermes (see [Upgrading](Upgrading)).

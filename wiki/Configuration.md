@@ -1,24 +1,27 @@
 # Configuration
 
-The image reads these environment variables (compose `.env` or `environment:`). The boot step
-`/etc/cont-init.d/03-mmcp-bootstrap` applies them to `data/config.yaml` at every start, and only writes
-when something differs. Everything else is ordinary Hermes configuration (`hermes config`, `config.yaml`).
+Set these in the compose `.env` or under `environment:`. The boot step
+(`/etc/cont-init.d/03-mmcp-bootstrap`) applies them to `data/config.yaml` on every start, writes only
+when something differs, and never stops the container from starting. Everything else is ordinary Hermes
+configuration.
 
 ## MMCP link
 
 | Variable | Default | Effect |
 |---|---|---|
-| `MMCP_URL` | none | Sets `mcp_servers.<name>.url`. Also adds `headers.Authorization: Bearer ${MMCP_TOKEN}` if no Authorization header exists (a custom header is kept). Unset = the config entry is left alone. |
-| `MMCP_TOKEN` | none | The bearer token. Prefer `hermes mmcp connect`, which stores it in `data/.env`. |
+| `MMCP_URL` | none | Sets `mcp_servers.<name>.url`, and adds `Authorization: Bearer ${MMCP_TOKEN}` if the entry has no Authorization header (your own header is kept). Unset: the entry is left alone. |
+| `MMCP_TOKEN` | none | The bearer token. `hermes mmcp connect` stores it in `data/.env` instead. |
 | `MMCP_SERVER_NAME` | `mmcp` | Name of the MCP server entry; tools are named `mcp__<name>__<tool>`. |
-| `MMCP_TOOL_TIMEOUT` | Hermes default (300) | `mcp_servers.<name>.timeout`, seconds per tool call. |
+| `MMCP_TOOL_TIMEOUT` | Hermes default (300) | `mcp_servers.<name>.timeout`, seconds per tool call. Only applied together with `MMCP_URL`. |
+
+An entry you disabled in config.yaml stays disabled.
 
 ## Plugin and toolsets
 
 | Variable | Default | Effect |
 |---|---|---|
-| `HERMES_MMCP_PLUGIN` | `true` | Adds `mmcp` to `plugins.enabled`. If you disabled it (`hermes plugins disable mmcp`), that wins. |
-| `HERMES_API_TOOLSETS` | unset | Comma list written to `platform_toolsets.api_server`. `mmcp,mmcp_kit` = only MMCP tools for API requests. `default` = remove the override. Unset = not touched. |
+| `HERMES_MMCP_PLUGIN` | `true` | Adds `mmcp` to `plugins.enabled` unless it is in `plugins.disabled`. `false` only stops the boot step from enabling it; use `hermes plugins disable mmcp` to turn it off. |
+| `HERMES_API_TOOLSETS` | unset | Comma list for `platform_toolsets.api_server`. `mmcp,mmcp_kit` = only MMCP's tools and the link tools for API requests. `default` removes the override. Unset or empty: not touched. |
 
 ## Watchdog
 
@@ -27,9 +30,9 @@ when something differs. Everything else is ordinary Hermes configuration (`herme
 | `MMCP_WATCHDOG` | `true` | | Run the [Watchdog](Watchdog) in the gateway process. |
 | `MMCP_WATCHDOG_INTERVAL` | `10` | 2-300 | Seconds between checks. |
 | `MMCP_RECONNECT_GRACE` | `20` | 0-600 | Seconds MMCP must be reachable before a reconnect. |
-| `MMCP_RECONNECT_MAX_ATTEMPTS` | `6` | 1-100 | Failed reconnects in a row before giving up until the next outage. |
+| `MMCP_RECONNECT_MAX_ATTEMPTS` | `6` | 1-100 | Failed reconnects in a row before it stops retrying on its own. |
 
-The same watchdog settings can live in config.yaml instead (environment wins):
+Out-of-range values are clamped. The same settings can go in config.yaml; the environment wins:
 
 ```yaml
 plugins:
